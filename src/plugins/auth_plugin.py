@@ -1135,7 +1135,7 @@ class AuthPlugin(BasePlugin):
                     "description": description,
                     "daily_query_limit": effective_limit,
                     "daily_discover_limit": effective_discover_limit,
-                    "message": f"Token valid for {ttl_hours} hours, {limit_str}, {discover_limit_str}. Set SQLATTE_TOKEN in your MCP config.",
+                    "message": f"Token valid for {ttl_hours} hours, {limit_str}, {discover_limit_str}. Send it as the x-mcp-token header in your MCP client config.",
                 }
             except Exception as e:
                 print(f"❌ Token generate error: {e}")

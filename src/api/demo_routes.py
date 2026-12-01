@@ -178,7 +178,7 @@ async def demo_auth_page():
 
     <!-- Load Auth Widget -->
     <!-- Cache-busted with a version query param so browsers don't keep serving a stale copy after edits -->
-    <script src="/static/js/sqlatte-badge-auth.js?v=20260901-confirm-execute"></script>
+    <script src="/static/js/sqlatte-badge-auth.js?v=20261201-mcp-sse-snippet"></script>
 
     <script>
         window.addEventListener('load', () => {
@@ -382,7 +382,7 @@ async def demo_comparison_page():
 
     <!-- Load BOTH widgets for comparison -->
     <script src="/static/js/sqlatte-badge.js?v=20260901-confirm-execute"></script>
-    <script src="/static/js/sqlatte-badge-auth.js?v=20260901-confirm-execute"></script>
+    <script src="/static/js/sqlatte-badge-auth.js?v=20261201-mcp-sse-snippet"></script>
 
     <script>
         console.log('📊 Comparison page loaded');
