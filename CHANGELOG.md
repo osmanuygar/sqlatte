@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### Removed
+- **Local stdio MCP server (`sqlatte_mcp_server.py`)** and its username/password mode (`TRINO_*` env vars). It was a thin proxy to the same HTTP API and had fallen behind the network transports (no OAuth, credential binding or `discover_tables`). **Migration:** point MCP clients at `/mcp/sse` (or `/mcp/http`) with an `x-mcp-token` header; Claude Desktop uses `npx mcp-remote`. See the README's MCP section.
+- `src/core/analytics_db.py` (SQLite analytics store) — unused; everything uses `analytics_db_postgres`.
+
+### Changed
+- The auth widget's "API Tokens" panel now shows an SSE `mcpServers` snippet instead of the stdio `env` snippet, and the token-generation message refers to the `x-mcp-token` header.
+
 ## [0.6.4] - 2026-09-09
 
 ### Added

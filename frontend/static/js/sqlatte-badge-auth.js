@@ -1967,8 +1967,9 @@
             if (resultEl) resultEl.style.display = 'block';
             if (valueEl)  valueEl.textContent = data.token;
             if (snippetEl) {
+                const base = AUTH_WIDGET_CONFIG.apiBase || window.location.origin;
                 snippetEl.textContent = JSON.stringify({
-                    env: { SQLATTE_URL: AUTH_WIDGET_CONFIG.apiBase, SQLATTE_TOKEN: data.token }
+                    mcpServers: { sqlatte: { url: `${base}/mcp/sse`, headers: { 'x-mcp-token': data.token } } }
                 }, null, 2);
             }
 

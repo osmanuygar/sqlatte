@@ -77,10 +77,6 @@ SQLatte is a native MCP server. Any MCP-compatible client — Claude Desktop, Cl
 - **Every call logged** with token counts and source (UI / widget / MCP)
 - **One-click revocation** — no credential rotation needed
 
-```bash
-pip install mcp httpx
-```
-
 ### Network Mode — SSE (No local Python required)
 
 Enable in `config.yaml` to serve MCP over HTTP. Users connect with just a URL — no local script or Python installation needed.
@@ -168,58 +164,34 @@ Clients find the IdP on their own: a request without credentials gets `401` with
 - **Entra ID:** set `"accessTokenAcceptedVersion": 2` in the app manifest — otherwise tokens carry the v1 issuer (`https://sts.windows.net/<tenant>/`) and fail the `iss` check. The `groups` claim holds group **object IDs**, not names.
 - Per-token daily query limits apply to SQLatte API tokens only, not to OAuth users.
 
-### Local Mode — stdio (Default)
+**Per-user database credentials (Trino).** By default every OAuth user of a profile shares that profile's DB account. To make each user query as themselves, enable credential binding — the profile then only supplies host/catalog/schema:
 
-### Option A — API Token (Recommended)
-
-Keeps real database credentials out of MCP config. Generate a token from the SQLatte UI; it stores the connection details server-side.
-
-**1. Generate a token:**
-
-Login to SQLatte → open the chat widget → click **🔑 API Tokens** → Generate.
-Copy the token (shown only once).
-
-**2. Add to Claude config:**
-
-```json
-{
-  "mcpServers": {
-    "sqlatte": {
-      "command": "python3",
-      "args": ["/path/to/sqlatte/sqlatte_mcp_server.py"],
-      "env": {
-        "SQLATTE_URL": "http://localhost:8000",
-        "SQLATTE_TOKEN": "<token>"
-      }
-    }
-  }
-}
+```yaml
+    oauth:
+      credential_binding:
+        enabled: true
 ```
+
+Each user links their own DB account once, authenticating with their OAuth access token:
+
+```bash
+curl -X POST https://sqlatte.example.com/mcp/oauth/link \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"user": "jane.doe", "password": "…"}'
+```
+
+SQLatte test-connects with the credentials before saving them (encrypted in the config DB, keyed by the token's `oid`/`sub`). `GET` on the same URL shows link status, `DELETE` unlinks. Until a user has linked, MCP calls return `403 account_not_linked`. This needs a stable `config_db.encryption_key`.
+
+### Generating an API Token
+
+API tokens keep real database credentials out of the MCP client config: the token only references a connection stored server-side.
+
+1. Log in to SQLatte → open the chat widget → click **🔑 API Tokens** → Generate. Copy the token (shown only once).
+2. Put it in the client config as the `x-mcp-token` header (see the SSE / Streamable HTTP examples above).
 
 Token TTL is configurable (24h default). By default each token carries the catalog/schema chosen at sign-in. With `plugins.auth.enable_discovery_tokens: true` (Trino only), the token screen drops the catalog/schema picker entirely — sign-in is username/password only, and every token is instead scoped by the server's `allowed_catalogs` (see [Configuration](#2-configuration)), letting an agent query and describe any table across every allowed catalog instead of being locked to one.
 
-### Option B — Username / Password (Legacy)
-
-```json
-{
-  "mcpServers": {
-    "sqlatte": {
-      "command": "python3",
-      "args": ["/path/to/sqlatte/sqlatte_mcp_server.py"],
-      "env": {
-        "SQLATTE_URL": "http://localhost:8000",
-        "TRINO_HOST": "your-trino-host",
-        "TRINO_PORT": "443",
-        "TRINO_USER": "your-username",
-        "TRINO_PASSWORD": "your-password",
-        "TRINO_CATALOG": "hive",
-        "TRINO_SCHEMA": "default",
-        "TRINO_HTTP_SCHEME": "https"
-      }
-    }
-  }
-}
-```
+> **Removed:** the local stdio server (`sqlatte_mcp_server.py`, including its username/password mode) is gone. Switch existing clients to `http://your-sqlatte-server:8000/mcp/sse` with an `x-mcp-token` header (Claude Desktop: via `mcp-remote`, shown above).
 
 Available tools: **`ask_database`** (natural language → SQL → results), **`list_tables`**, **`get_schema`**, and **`discover_tables`** (Trino only, cross-catalog table/column search by partial name — opt-in via `plugins.auth.enable_discovery_tokens: true`, off by default). With discovery enabled, a catalog-less token's `list_tables` and `ask_database`/`get_schema` are all automatically scoped to `allowed_catalogs` — `list_tables` returns fully-qualified `catalog.schema.table` names across every allowed catalog instead of erroring for having no default one.
 
